@@ -1,6 +1,6 @@
 #!/bin/sh
 
-ABI=FreeBSD:15:amd64
+ABI=${ABI:-FreeBSD:15:amd64}
 PKGDIR=misc/unsense-theme/work/pkg
 DEST_DIR=/srv/www/public_html/unsense-repo/${ABI}
 
