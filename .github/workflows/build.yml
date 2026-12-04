@@ -57,7 +57,7 @@ jobs:
       - name: Upload repo
         uses: actions/upload-artifact@v4
         with:
-          name: repo-${{ matrix.abi_dir }}
+          name: repo-${{ matrix.freebsd }}
           path: misc/unsense-theme/work/pkg/
           if-no-files-found: error
 
@@ -79,7 +79,9 @@ jobs:
         run: |
           sudo apt-get install -y pandoc
           for d in repos/repo-*; do
-            ABI=${d#repos/repo-}
+            # artifact names can't contain ':', so map repo-14.2 -> FreeBSD:14:amd64
+            MAJOR=$(basename "$d" | sed 's/^repo-//; s/\..*//')
+            ABI="FreeBSD:${MAJOR}:amd64"
             mkdir -p "docs/unsense-repo/${ABI}"
             cp -v "$d"/* "docs/unsense-repo/${ABI}/"
           done
