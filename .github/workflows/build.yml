@@ -10,8 +10,16 @@ env:
   ACTIONS_RUNNER_DEBUG: true
   
 jobs:
-  build-and-deploy:
+  build:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - freebsd: "14.2"
+            abi_dir: "FreeBSD:14:amd64"
+          - freebsd: "15.0"
+            abi_dir: "FreeBSD:15:amd64"
 
     steps:
       - name: Checkout repo with submodules
@@ -29,11 +37,11 @@ jobs:
           yarn build
           yarn build:export
           yarn clean:modules
-          
-      - name: Package and index in FreeBSD
+
+      - name: Package and index in FreeBSD ${{ matrix.freebsd }}
         uses: vmactions/freebsd-vm@v1
         with:
-          release: "15.0"
+          release: ${{ matrix.freebsd }}
           usesh: true
           copyback: true
           prepare: |
@@ -46,20 +54,42 @@ jobs:
             ${GITHUB_WORKSPACE}/Scripts/pkg-repo.sh ${REPO_DIR}
             echo '=== repo contents ===' && find ${REPO_DIR} -type f
 
-      - name: Copy package and index to docs
+      - name: Upload repo
+        uses: actions/upload-artifact@v4
+        with:
+          name: repo-${{ matrix.abi_dir }}
+          path: misc/unsense-theme/work/pkg/
+          if-no-files-found: error
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Download repos
+        uses: actions/download-artifact@v4
+        with:
+          pattern: repo-*
+          path: repos
+
+      - name: Assemble docs
         run: |
           sudo apt-get install -y pandoc
-          DEST_DIR=docs/unsense-repo/FreeBSD:15:amd64
-          REPO_DIR=${GITHUB_WORKSPACE}/misc/unsense-theme/work/pkg
-          mkdir -p ${DEST_DIR}
-          mkdir -p ${REPO_DIR}
-          cp -v $REPO_DIR/* ${DEST_DIR}/
+          for d in repos/repo-*; do
+            ABI=${d#repos/repo-}
+            mkdir -p "docs/unsense-repo/${ABI}"
+            cp -v "$d"/* "docs/unsense-repo/${ABI}/"
+          done
           cp -rv src/www/assets/* docs/
           cp src/www/assets/unsense.conf docs/unsense-repo/
           pandoc --standalone \
             --css=simple.css \
             src/www/index.md \
             -o docs/index.html
+          find docs/unsense-repo -type f
 
       - name: Deploy to GitHub Pages
         uses: peaceiris/actions-gh-pages@v3
