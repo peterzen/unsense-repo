@@ -33,7 +33,7 @@ build/
 ```bash
 cd src/unsense-theme
 sh scripts/package.sh
-# → repo/FreeBSD_14_amd64/opnsense-theme-unsense-1.0.txz
+# → repo/FreeBSD_15_amd64/opnsense-theme-unsense-1.0.txz
 ```
 
 The script stages `build/*` into `usr/local/opnsense/www/themes/unsense/`, generates a `+MANIFEST`, and archives into a `.txz`.
